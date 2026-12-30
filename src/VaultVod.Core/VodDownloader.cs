@@ -1,6 +1,6 @@
 namespace VaultVod.Core;
 
-public sealed record DownloadRequest(string Vod, string OutputFolder, string? Quality = null, bool Overwrite = false);
+public sealed record DownloadRequest(string Vod, string OutputFolder, string? Quality = null, bool Overwrite = false, bool WithTime = false);
 
 public sealed class VodDownloader(IVodClient client, TimeZoneInfo timeZone, Action<string> log)
 {
@@ -15,14 +15,14 @@ public sealed class VodDownloader(IVodClient client, TimeZoneInfo timeZone, Acti
             throw new VodException($"\"{vod.Title}\" is still live, so the file would be cut short. Try again after the stream ends.");
         }
 
-        var finalPath = Path.GetFullPath(Path.Combine(request.OutputFolder, VodFileNamer.GetFileName(vod, timeZone)));
+        var finalPath = Path.GetFullPath(Path.Combine(request.OutputFolder, VodFileNamer.GetFileName(vod, timeZone, request.WithTime)));
 
         // Checked before the download, because a VOD takes a long time and many gigabytes.
         if (File.Exists(finalPath) && !request.Overwrite)
         {
             throw new VodException(
                 $"The file already exists: {finalPath}\n" +
-                "Use --overwrite to replace it. If it is a different VOD with the same date and title, rename that file first.");
+                "If it is another part of the same stream, use --with-time to add the start time to the name. To replace the file, use --overwrite.");
         }
 
         log($"{vod.Title} ({vod.Length:h\\:mm\\:ss})");

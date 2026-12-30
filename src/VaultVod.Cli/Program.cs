@@ -7,10 +7,11 @@ var vodArgument = new Argument<string>("vod") { Description = "The VOD's link or
 var outputOption = new Option<string?>("--output", "-o") { Description = "The folder to save to." };
 var qualityOption = new Option<string?>("--quality", "-q") { Description = "For example 1080p60. The default is the best available." };
 var overwriteOption = new Option<bool>("--overwrite") { Description = "Replace the file if it already exists." };
+var withTimeOption = new Option<bool>("--with-time") { Description = "Add the start time to the name, for a stream that was split into several VODs." };
 
 var command = new RootCommand("Downloads a Twitch VOD and names it after the stream's date and title.")
 {
-    vodArgument, outputOption, qualityOption, overwriteOption,
+    vodArgument, outputOption, qualityOption, overwriteOption, withTimeOption,
 };
 
 command.SetAction(async (parseResult, cancellationToken) =>
@@ -37,7 +38,8 @@ command.SetAction(async (parseResult, cancellationToken) =>
                 parseResult.GetRequiredValue(vodArgument),
                 parseResult.GetValue(outputOption) ?? settings.GetOutputFolder(),
                 parseResult.GetValue(qualityOption) ?? settings.Quality,
-                parseResult.GetValue(overwriteOption)),
+                parseResult.GetValue(overwriteOption),
+                parseResult.GetValue(withTimeOption)),
             cancellationToken);
 
         Console.WriteLine($"Done: {path}");

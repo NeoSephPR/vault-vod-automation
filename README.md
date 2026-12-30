@@ -34,6 +34,7 @@ dotnet run --project src/VaultVod.Cli -- https://www.twitch.tv/videos/123456789
 | `-o`, `--output` | The folder to save to |
 | `-q`, `--quality` | For example `1080p60`. The default is the best available |
 | `--overwrite` | Replace the file if it already exists |
+| `--with-time` | Add the start time, as in `2026-12-19 21-46 Title.mp4`. Use it when a stream dropped and Twitch split it into several VODs with the same title |
 
 ### Settings
 

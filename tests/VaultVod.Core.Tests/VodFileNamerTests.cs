@@ -28,4 +28,11 @@ public class VodFileNamerTests
     [InlineData("2026-12-27T18:00:00Z", "2026-12-27")] // a 2 PM weekend stream
     public void Uses_the_date_where_the_streamer_lives(string createdAt, string expectedDate) =>
         Assert.Equal($"{expectedDate} Title.mp4", Name("Title", createdAt));
+
+    [Fact]
+    public void Can_tell_apart_the_parts_of_a_split_stream()
+    {
+        var vod = new VodInfo("1", "Title", DateTimeOffset.Parse("2026-12-20T01:46:50Z"), TimeSpan.FromHours(2), false);
+        Assert.Equal("2026-12-19 21-46 Title.mp4", VodFileNamer.GetFileName(vod, PuertoRico, withTime: true));
+    }
 }
