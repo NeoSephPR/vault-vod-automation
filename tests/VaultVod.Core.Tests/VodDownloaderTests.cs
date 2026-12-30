@@ -8,6 +8,7 @@ public sealed class VodDownloaderTests : IDisposable
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
     private readonly FakeClient _client = new();
+    private long? _freeSpace;
 
     private string FinalPath => Path.Combine(_folder, FileName);
 
@@ -20,7 +21,7 @@ public sealed class VodDownloaderTests : IDisposable
     }
 
     private Task<string> Download(bool overwrite = false) =>
-        new VodDownloader(_client, TimeZoneInfo.FindSystemTimeZoneById("America/Puerto_Rico"), _ => { })
+        new VodDownloader(_client, TimeZoneInfo.FindSystemTimeZoneById("America/Puerto_Rico"), _ => { }, _ => _freeSpace)
             .DownloadAsync(new DownloadRequest("https://www.twitch.tv/videos/42", _folder, Overwrite: overwrite));
 
     [Fact]
@@ -28,7 +29,8 @@ public sealed class VodDownloaderTests : IDisposable
     {
         Assert.Equal(FinalPath, await Download());
         Assert.Equal("video", File.ReadAllText(FinalPath));
-        Assert.Single(Directory.GetFiles(_folder));
+        Assert.Equal([DownloadRecord.FileName, FileName], Directory.GetFileSystemEntries(_folder).Select(Path.GetFileName).OrderDescending(StringComparer.Ordinal));
+        Assert.Equal(["42"], new DownloadRecord(_folder).ReadIds());
     }
 
     [Fact]
@@ -37,7 +39,7 @@ public sealed class VodDownloaderTests : IDisposable
         Directory.CreateDirectory(_folder);
         File.WriteAllText(FinalPath, "old");
 
-        await Assert.ThrowsAsync<VodException>(() => Download());
+        await Assert.ThrowsAsync<VodSkippedException>(() => Download());
 
         Assert.Equal("old", File.ReadAllText(FinalPath));
         Assert.Equal(0, _client.Downloads);
@@ -63,15 +65,29 @@ public sealed class VodDownloaderTests : IDisposable
 
         await Assert.ThrowsAsync<VodException>(() => Download(overwrite: true));
 
-        Assert.Equal("old", File.ReadAllText(Assert.Single(Directory.GetFiles(_folder))));
+        Assert.Equal("old", File.ReadAllText(Assert.Single(Directory.GetFileSystemEntries(_folder))));
     }
 
     [Fact]
     public async Task Refuses_a_stream_that_is_still_live()
     {
         _client.IsRecording = true;
-        await Assert.ThrowsAsync<VodException>(() => Download());
+        await Assert.ThrowsAsync<VodSkippedException>(() => Download());
         Assert.Equal(0, _client.Downloads);
+    }
+
+    [Theory]
+    [InlineData(1999L, false)]
+    [InlineData(2000L, true)]
+    [InlineData(null, true)] // unknown
+    public async Task Needs_room_for_the_parts_and_the_video(long? freeSpace, bool downloads)
+    {
+        _freeSpace = freeSpace;
+
+        var error = await Record.ExceptionAsync(() => Download());
+
+        Assert.Equal(downloads, error is null);
+        Assert.Equal(downloads ? 1 : 0, _client.Downloads);
     }
 
     private sealed class FakeClient : IVodClient
@@ -81,7 +97,7 @@ public sealed class VodDownloaderTests : IDisposable
         public int Downloads { get; private set; }
 
         public Task<VodInfo> GetInfoAsync(string vodId, CancellationToken cancellationToken) =>
-            Task.FromResult(new VodInfo(vodId, "The Vault | Pt 1", new(2026, 12, 11, 2, 0, 0, TimeSpan.Zero), TimeSpan.FromHours(2), IsRecording));
+            Task.FromResult(new VodInfo(vodId, "The Vault | Pt 1", new(2026, 12, 11, 2, 0, 0, TimeSpan.Zero), TimeSpan.FromHours(2), IsRecording, EstimatedBytes: 1000));
 
         public Task DownloadAsync(string vodId, string path, string? quality, CancellationToken cancellationToken)
         {

@@ -14,11 +14,11 @@ public class TwitchDownloaderClientTests
     [Fact]
     public async Task Reads_the_video_line_and_ignores_the_rest()
     {
-        _runner.Result = new(0, $"\uFEFF[WARNING] - something\r\n{Json}\r\n{{\"data\":{{}}}}\r\n#EXTM3U", "");
+        _runner.Result = new(0, $"\uFEFF[WARNING] - something\r\n{Json}\r\n{{\"data\":{{}}}}\r\n#EXT-X-STREAM-INF:BANDWIDTH=8000,AVERAGE-BANDWIDTH=99999\r\n#EXT-X-STREAM-INF:CODECS=\"x\",BANDWIDTH=4000", "");
 
         var vod = await GetInfo();
 
-        Assert.Equal(new VodInfo("42", "Tōkon | Pt 1", new(2026, 12, 11, 2, 0, 5, TimeSpan.Zero), new(2, 3, 4), false), vod);
+        Assert.Equal(new VodInfo("42", "Tōkon | Pt 1", new(2026, 12, 11, 2, 0, 5, TimeSpan.Zero), new(2, 3, 4), false, 7_384_000), vod);
         Assert.Equal("info --id 42 --format Raw --banner=false --log-level Warning,Error", _runner.CommandLine);
     }
 
@@ -26,7 +26,9 @@ public class TwitchDownloaderClientTests
     public async Task Recognizes_a_stream_that_is_still_live()
     {
         _runner.Result = new(0, Json.Replace("RECORDED", "RECORDING"), "");
-        Assert.True((await GetInfo()).IsRecording);
+        var vod = await GetInfo();
+        Assert.True(vod.IsRecording);
+        Assert.Null(vod.EstimatedBytes);
     }
 
     [Theory]
@@ -43,8 +45,8 @@ public class TwitchDownloaderClientTests
     [Fact]
     public async Task Passes_only_the_download_options_that_are_set()
     {
-        await new TwitchDownloaderClient(_runner, "tool", "").DownloadAsync("42", "a b.mp4", "", default);
-        Assert.Equal("videodownload --id 42 --output a b.mp4 --collision Overwrite --banner=false", _runner.CommandLine);
+        await new TwitchDownloaderClient(_runner, "tool", "").DownloadAsync("42", "my dir/a.mp4", "", default);
+        Assert.Equal("videodownload --id 42 --output my dir/a.mp4 --temp-path my dir --collision Overwrite --banner=false", _runner.CommandLine);
 
         await new TwitchDownloaderClient(_runner, "tool", "ff").DownloadAsync("42", "a.mp4", "720p60", default);
         Assert.EndsWith("--quality 720p60 --ffmpeg-path ff", _runner.CommandLine);

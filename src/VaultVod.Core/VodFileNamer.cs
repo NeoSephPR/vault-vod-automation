@@ -14,7 +14,7 @@ public static partial class VodFileNamer
     /// The streamer's time zone. Twitch reports UTC, where a 10 PM stream in Puerto Rico already falls on the next day.
     /// </param>
     /// <param name="withTime">Adds the start time, to tell apart two VODs with the same date and title.</param>
-    public static string GetFileName(VodInfo vod, TimeZoneInfo timeZone, bool withTime = false)
+    public static string GetFileName(VodSummary vod, TimeZoneInfo timeZone, bool withTime = false)
     {
         var date = TimeZoneInfo.ConvertTime(vod.CreatedAt, timeZone).ToString(withTime ? "yyyy-MM-dd HH-mm" : "yyyy-MM-dd", CultureInfo.InvariantCulture);
         var title = Sanitize(vod.Title);
