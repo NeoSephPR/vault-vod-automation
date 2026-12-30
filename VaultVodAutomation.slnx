@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VaultVod.Cli/VaultVod.Cli.csproj" />
+    <Project Path="src/VaultVod.Core/VaultVod.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/VaultVod.Core.Tests/VaultVod.Core.Tests.csproj" />
+  </Folder>
+</Solution>
